@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nau 7 · Talleres</title>
+
+  <!-- ==========================================================
+       EXAMEN DWEC · NO MODIFIQUES ESTE ARCHIVO.
+       Todo tu código va en la carpeta js/ (api.js, reservas.js, app.js).
+       ========================================================== -->
+
+  <style>
+    :root {
+      --fondo: #f5f3ee; --superficie: #ffffff; --texto: #22262b; --suave: #5e666f;
+      --borde: #dcd8cf; --acento: #0f6b5f; --acento-texto: #ffffff; --peligro: #b3261e;
+      --ok: #17663a; --aviso-fondo: #fff4d6; --aviso-texto: #5f4700;
+    }
+    body.tema-oscuro {
+      --fondo: #15191d; --superficie: #1f252b; --texto: #eef0f2; --suave: #a8b1ba;
+      --borde: #363e46; --acento: #52c7b3; --acento-texto: #06211d; --peligro: #ff8a80;
+      --ok: #7fdc9f; --aviso-fondo: #3b3115; --aviso-texto: #ffe5a0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    .oculto { display: none !important; }
+
+    .cabecera {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 16px 24px; background: var(--superficie); border-bottom: 1px solid var(--borde);
+    }
+    .cabecera h1 { font-size: 1.4rem; margin: 0; }
+    .cabecera__acciones { display: flex; gap: 16px; align-items: center; }
+
+    .contenedor {
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px;
+      max-width: 1240px; margin: 0 auto; padding: 24px;
+    }
+    @media (max-width: 900px) { .contenedor { grid-template-columns: minmax(0, 1fr); } }
+
+    .filtros {
+      display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; align-items: end;
+      padding: 16px; margin-bottom: 12px; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: 8px;
+    }
+    @media (max-width: 620px) { .filtros { grid-template-columns: minmax(0, 1fr); } }
+    .filtros__check { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+
+    label { display: block; font-size: .85rem; font-weight: 600; }
+    .filtros__check { font-weight: 400; font-size: .95rem; }
+    input:not([type="checkbox"]), select {
+      width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; color: var(--texto);
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px;
+    }
+    input.invalido { border-color: var(--peligro); }
+
+    .btn {
+      padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--texto);
+      background: transparent; border: 1px solid var(--borde); border-radius: 6px;
+    }
+    .btn--primario { color: var(--acento-texto); background: var(--acento); border-color: var(--acento); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    #contador-resultados { color: var(--suave); font-size: .9rem; margin-bottom: 12px; }
+
+    #estado {
+      padding: 16px; margin-bottom: 12px; border-radius: 8px;
+      background: var(--superficie); border: 1px solid var(--borde);
+    }
+    #estado.estado--error { border-color: var(--peligro); color: var(--peligro); }
+    #estado-mensaje { margin-bottom: 0; }
+    #btn-reintentar { margin-top: 12px; }
+
+    #lista-talleres {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;
+    }
+    .taller {
+      display: flex; flex-direction: column; padding: 16px; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: 8px;
+    }
+    .taller--completo { opacity: .65; }
+    .taller__categoria {
+      align-self: flex-start; margin-bottom: 8px; font-size: .75rem; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase; color: var(--acento);
+    }
+    .taller__titulo { font-size: 1.05rem; margin-bottom: 4px; overflow-wrap: anywhere; }
+    .taller__meta { font-size: .85rem; color: var(--suave); margin-bottom: 8px; }
+    .taller__descripcion { font-size: .92rem; flex: 1; overflow-wrap: anywhere; }
+    .taller__plazas { font-weight: 600; font-size: .9rem; margin-bottom: 10px; }
+
+    .panel {
+      padding: 16px; margin-bottom: 16px; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: 8px;
+    }
+    .panel h2 { font-size: 1.05rem; }
+    .campo { margin-bottom: 12px; }
+    .error { display: block; min-height: 1.2em; font-size: .8rem; color: var(--peligro); }
+    .form__acciones { display: flex; gap: 8px; }
+    #reserva-mensaje { margin: 12px 0 0; font-size: .9rem; }
+    .mensaje--ok { color: var(--ok); }
+    .mensaje--error { color: var(--peligro); }
+
+    #lista-reservas { list-style: none; margin: 0 0 12px; padding: 0; }
+    .reserva {
+      display: flex; gap: 8px; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--borde); font-size: .9rem;
+    }
+    .reserva__texto { overflow-wrap: anywhere; }
+    #total-reservas { font-weight: 700; margin-bottom: 0; }
+
+    .pruebas {
+      max-width: 1240px; margin: 0 auto 24px; padding: 12px 24px; font-size: .85rem;
+      background: var(--aviso-fondo); color: var(--aviso-texto); border-radius: 8px;
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: end;
+    }
+    .pruebas strong { width: 100%; }
+    .pruebas select { width: auto; background: #fff; color: #222; }
+    .pruebas .btn { color: inherit; border-color: currentColor; }
+  </style>
+
+  <!-- ==========================================================
+       API SIMULADA · No hace falta leerla. Sustituye a un servidor real:
+       atiende con fetch() las rutas /api/... que documenta el enunciado.
+       ========================================================== -->
+  <script>
+    (() => {
+      const CLAVE_BD = "__nau7_bd";
+      const inicial = () => ({
+        siguienteId: 1001,
+        reservas: [],
+        categorias: [
+          { id: "cocina", nombre: "Cocina" },
+          { id: "digital", nombre: "Digital" },
+          { id: "arte", nombre: "Arte" },
+          { id: "bienestar", nombre: "Bienestar" }
+        ],
+        talleres: [
+          { id: 1, titulo: "Cocina de arroces valencianos", categoriaId: "cocina", fecha: "2027-02-06T10:00:00", precio: 35, plazas: { total: 12, ocupadas: 9 }, docente: { nombre: "Empar Soler" }, descripcion: "Técnica, caldos y puntos de cocción." },
+          { id: 2, titulo: "Dibujo con <canvas> y JavaScript", categoriaId: "digital", fecha: "2027-01-23T17:00:00", precio: 22.5, plazas: { total: 15, ocupadas: 6 }, docente: { nombre: "Marc Ferrer" }, descripcion: "Usa las etiquetas <canvas> y <svg> para crear gráficos." },
+          { id: 3, titulo: "Cerámica para principiantes", categoriaId: "arte", fecha: "2027-01-16T18:30:00", precio: 48, plazas: { total: 8, ocupadas: 8 }, docente: { nombre: "Laia Martí" }, descripcion: "Modelado a mano y esmaltado de piezas." },
+          { id: 4, titulo: "Yoga y respiración", categoriaId: "bienestar", fecha: "2027-01-12T09:00:00", precio: 12.5, plazas: { total: 20, ocupadas: 13 }, docente: { nombre: "Nuria Vidal" }, descripcion: "Sesión para todos los niveles." },
+          { id: 5, titulo: "Fotografía con el móvil", categoriaId: "digital", fecha: "2027-02-13T11:00:00", precio: 18, plazas: { total: 14, ocupadas: 12 }, docente: { nombre: "Òscar Bru" }, descripcion: "Composición, luz y edición rápida." },
+          { id: 6, titulo: "Pan de masa madre", categoriaId: "cocina", fecha: "2027-01-30T10:30:00", precio: 28, plazas: { total: 10, ocupadas: 10 }, docente: { nombre: "Empar Soler" }, descripcion: "Del fermento al horneado." },
+          { id: 7, titulo: "Acuarela urbana", categoriaId: "arte", fecha: "2027-02-20T16:00:00", precio: 26, plazas: { total: 12, ocupadas: 4 }, docente: { nombre: "Laia Martí" }, descripcion: "Dibuja la ciudad al aire libre." },
+          { id: 8, titulo: "Introducción a la impresión 3D", categoriaId: "digital", fecha: "2027-01-19T18:00:00", precio: 39.9, plazas: { total: 6, ocupadas: 4 }, docente: { nombre: "Marc Ferrer" }, descripcion: "Modelado básico e impresión de una pieza." },
+          { id: 9, titulo: "Meditación guiada", categoriaId: "bienestar", fecha: "2027-02-02T19:30:00", precio: 10, plazas: { total: 25, ocupadas: 7 }, docente: { nombre: "Nuria Vidal" }, descripcion: "Herramientas para reducir el estrés." }
+        ]
+      });
+
+      const leerBD = () => {
+        try { return JSON.parse(localStorage.getItem(CLAVE_BD)) || inicial(); }
+        catch { return inicial(); }
+      };
+      const guardarBD = (bd) => localStorage.setItem(CLAVE_BD, JSON.stringify(bd));
+      const json = (cuerpo, status = 200) => new Response(JSON.stringify(cuerpo), {
+        status, headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+      const fallo = (status, mensaje, errores) => json(errores ? { mensaje, errores } : { mensaje }, status);
+      const espera = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+      const sim = { modo: sessionStorage.getItem("__nau7_modo") || "normal", latencia: 500 };
+      window.__simulador = sim;
+
+      function validar({ tallerId, nombre, email, plazas }) {
+        const errores = {};
+        if (!Number.isInteger(tallerId)) errores.tallerId = "Debe ser un número entero.";
+        if (typeof nombre !== "string" || nombre.trim().length < 3) errores.nombre = "Mínimo 3 caracteres.";
+        if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errores.email = "Email no válido.";
+        if (!Number.isInteger(plazas) || plazas < 1) errores.plazas = "Debe ser un número entero mayor que 0.";
+        return errores;
+      }
+
+      function crearReserva(cuerpo, cabeceras) {
+        if (!(cabeceras.get("Content-Type") || "").includes("application/json")) {
+          return fallo(415, "El cuerpo debe enviarse como application/json.");
+        }
+        let datos;
+        try { datos = JSON.parse(cuerpo); }
+        catch { return fallo(400, "El cuerpo no es un JSON válido."); }
+
+        const errores = validar(datos);
+        if (Object.keys(errores).length > 0) return fallo(422, "Datos no válidos.", errores);
+
+        const bd = leerBD();
+        const taller = bd.talleres.find((t) => t.id === datos.tallerId);
+        if (!taller) return fallo(404, "El taller no existe.");
+
+        const email = datos.email.toLowerCase();
+        if (bd.reservas.some((r) => r.tallerId === taller.id && r.email === email)) {
+          return fallo(409, "Ya existe una reserva con ese email en este taller.");
+        }
+        const libres = taller.plazas.total - taller.plazas.ocupadas;
+        if (datos.plazas > libres) return fallo(409, `Solo quedan ${libres} plazas libres.`);
+
+        const reserva = {
+          id: `R-${bd.siguienteId++}`, tallerId: taller.id, titulo: taller.titulo,
+          plazas: datos.plazas, importe: Math.round(taller.precio * datos.plazas * 100) / 100,
+          creadaEn: new Date().toISOString()
+        };
+        taller.plazas.ocupadas += datos.plazas;
+        bd.reservas.push({ ...reserva, email });
+        guardarBD(bd);
+        return json(reserva, 201);
+      }
+
+      function anularReserva(id) {
+        const bd = leerBD();
+        const reserva = bd.reservas.find((r) => r.id === id);
+        if (!reserva) return fallo(404, "La reserva no existe.");
+        bd.reservas = bd.reservas.filter((r) => r.id !== id);
+        bd.talleres.find((t) => t.id === reserva.tallerId).plazas.ocupadas -= reserva.plazas;
+        guardarBD(bd);
+        return new Response(null, { status: 204 });
+      }
+
+      function atender(ruta, metodo, cuerpo, cabeceras) {
+        if (metodo === "GET" && ruta === "/api/categorias") return json(leerBD().categorias);
+        if (metodo === "GET" && ruta === "/api/talleres") {
+          const { talleres } = leerBD();
+          return json({ total: talleres.length, datos: talleres });
+        }
+        if (metodo === "POST" && ruta === "/api/reservas") return crearReserva(cuerpo, cabeceras);
+        const anular = ruta.match(/^\/api\/reservas\/([^/]+)$/);
+        if (metodo === "DELETE" && anular) return anularReserva(decodeURIComponent(anular[1]));
+        return fallo(404, "Ruta no encontrada.");
+      }
+
+      const fetchOriginal = window.fetch.bind(window);
+      window.fetch = async (entrada, opciones = {}) => {
+        const peticion = new Request(entrada, opciones);
+        const { pathname } = new URL(peticion.url);
+        if (!pathname.startsWith("/api/")) return fetchOriginal(entrada, opciones);
+
+        const cuerpo = peticion.method === "GET" ? "" : await peticion.text();
+        await espera(sim.latencia);
+        if (sim.modo === "red") throw new TypeError("Failed to fetch");
+        if (sim.modo === "500") return fallo(500, "Error interno del servidor.");
+        return atender(pathname, peticion.method, cuerpo, peticion.headers);
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const selectorModo = document.getElementById("sim-modo");
+        selectorModo.value = sim.modo;
+        selectorModo.addEventListener("change", (e) => {
+          sim.modo = e.target.value;
+          sessionStorage.setItem("__nau7_modo", sim.modo);
+        });
+        document.getElementById("sim-latencia").addEventListener("change", (e) => { sim.latencia = Number(e.target.value); });
+        document.getElementById("sim-restablecer").addEventListener("click", () => {
+          localStorage.clear();
+          sessionStorage.clear();
+          location.reload();
+        });
+      });
+    })();
+  </script>
+
+  <!-- Punto de entrada de tu aplicación -->
+  <script type="module" src="js-solucion-alicia/app.js"></script>
+</head>
+
+<body>
+  <header class="cabecera">
+    <h1>Nau 7 · Talleres</h1>
+    <div class="cabecera__acciones">
+      <button id="btn-tema" class="btn" type="button">Tema oscuro</button>
+    </div>
+  </header>
+
+  <div class="contenedor">
+    <main>
+      <form id="form-filtros" class="filtros">
+        <label for="filtro-texto">Buscar por título
+          <input id="filtro-texto" name="texto" type="search" autocomplete="off">
+        </label>
+        <label for="filtro-categoria">Categoría
+          <select id="filtro-categoria" name="categoria">
+            <option value="">Todas</option>
+          </select>
+        </label>
+        <label for="filtro-orden">Ordenar por
+          <select id="filtro-orden" name="orden">
+            <option value="fecha">Fecha más próxima</option>
+            <option value="precio-asc">Precio: menor a mayor</option>
+            <option value="precio-desc">Precio: mayor a menor</option>
+          </select>
+        </label>
+        <label class="filtros__check" for="filtro-disponibles">
+          <input id="filtro-disponibles" name="disponibles" type="checkbox">
+          Solo talleres con plazas libres
+        </label>
+      </form>
+
+      <div id="estado" class="oculto" role="status">
+        <p id="estado-mensaje"></p>
+        <button id="btn-reintentar" class="btn oculto" type="button">Reintentar</button>
+      </div>
+
+      <p id="contador-resultados"></p>
+      <div id="lista-talleres"></div>
+    </main>
+
+    <aside>
+      <section id="panel-reserva" class="panel oculto" aria-labelledby="reserva-encabezado">
+        <h2 id="reserva-encabezado">Reservar plaza</h2>
+        <p id="reserva-taller"></p>
+
+        <form id="form-reserva" novalidate>
+          <div class="campo">
+            <label for="nombre">Nombre y apellidos</label>
+            <input id="nombre" name="nombre" type="text" autocomplete="name">
+            <small id="error-nombre" class="error"></small>
+          </div>
+          <div class="campo">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email">
+            <small id="error-email" class="error"></small>
+          </div>
+          <div class="campo">
+            <label for="telefono">Teléfono (opcional)</label>
+            <input id="telefono" name="telefono" type="tel" autocomplete="tel">
+            <small id="error-telefono" class="error"></small>
+          </div>
+          <div class="campo">
+            <label for="plazas">Plazas</label>
+            <input id="plazas" name="plazas" type="number" min="1" value="1">
+            <small id="error-plazas" class="error"></small>
+          </div>
+          <div class="form__acciones">
+            <button id="btn-enviar" class="btn btn--primario" type="submit" >Confirmar reserva</button>
+            <button id="btn-cancelar" class="btn" type="button">Cancelar</button>
+          </div>
+        </form>
+        <p id="reserva-mensaje"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="mis-reservas-encabezado">
+        <h2 id="mis-reservas-encabezado">Mis reservas</h2>
+        <ul id="lista-reservas"></ul>
+        <p id="total-reservas"></p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="pruebas">
+    <strong>Panel de pruebas de la API. No forma parte de la aplicación; úsalo para comprobar tu código.</strong>
+    <label for="sim-modo">Respuesta del servidor
+      <select id="sim-modo">
+        <option value="normal">Normal</option>
+        <option value="500">Error 500</option>
+        <option value="red">Sin conexión</option>
+      </select>
+    </label>
+    <label for="sim-latencia">Latencia
+      <select id="sim-latencia">
+        <option value="500">500 ms</option>
+        <option value="2000">2 s</option>
+      </select>
+    </label>
+    <button id="sim-restablecer" class="btn" type="button">Restablecer todos los datos</button>
+  </footer>
+</body>
+</html>
